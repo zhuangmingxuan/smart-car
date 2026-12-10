@@ -14,26 +14,27 @@
 #define RUN_LIMIT_MS 8000U // 沿用台架每次长按最多运行 8 秒。
 #define NO_PULSE_MS 400U // 施加驱动后持续无编码器脉冲的停机时限。
 #define NO_PULSE_DUTY 2000.0f // 台架以 20% 占空比作为无脉冲检查门槛。
-#define MAX_DUTY 5500U // 满量程为 10000，严格限制在 5500（实测稳态上限约 330~340 RPM）。
+#define MAX_DUTY 8000U // 满量程为 10000，提高到 8000（80%，实测稳态上限约 485~495 RPM）。
 #define PULSES_PER_REV_LEFT 260.0f // 沿用原左轮台架的单相换算值。
 #define PULSES_PER_REV_RIGHT 260.0f // 沿用原右轮台架的单相换算值。
-#define BASE_RPM 320.0f // 直道基速贴近 5500 占空比上限（稳态约 5100 PWM，留少量纠偏余量）。
-#define MIN_BASE_RPM 185.0f // 急弯大偏差时的基速下限（原 125 × 1.48，弯道不再保守）。
-#define CURVE_BASE_RPM 245.0f // 普通弯道基速上限（原 165 × 1.48）。
-#define CROSS_BASE_RPM 280.0f // 十字路段基速上限（原 200 × 1.40）。
+#define BASE_RPM 430.0f // 直道保持高速（8000 占空比下稳态约 7000 PWM，留足纠偏余量）。
+#define MIN_BASE_RPM 235.0f // 急弯大偏差时的基速下限（兼顾速度与出弯入环视觉抓帧）。
+#define CURVE_BASE_RPM 310.0f // 普通弯道基速上限（370 RPM 出环前弯过快导致 50 FPS 漏拍右环 AHEAD，回调至 310）。
+#define CROSS_BASE_RPM 360.0f // 十字路段基速上限。
 #define CROSS_CONFIRM_FRAMES 2U // 连续两张入口画面才允许进入白带后继续行驶。
 #define CROSS_TIMEOUT_MS 10000U // 从入口确认起最多允许低速通行10秒。
 #define CROSS_MAX_ERROR_STEP 24 // 出口中线比上一帧跳动过大时拒绝补线。
 #define CROSS_CLEAR_MAX_WIDE_ROWS 5 // 恢复普通循迹前，宽区须小于识别十字白带的最短行数。
-#define CROSS_HOLD_MS 260U // 已确认十字短暂看不清出口时的续行时限（随十字提速缩短）。
-#define CROSS_HOLD_BASE_RPM 220.0f // 等待十字出口时的基速上限（原 150 × 1.47）。
-#define S_BEND_BASE_RPM 245.0f // S弯基速上限（原 165 × 1.48）。
-#define S_BEND_FILTER_MS 12U // 高速 S 弯缩短滤波时间常数，提升连续换向响应。
+#define CROSS_HOLD_MS 200U // 已确认十字短暂看不清出口时的续行时限。
+#define CROSS_HOLD_BASE_RPM 290.0f // 等待十字出口时的基速上限。
+#define S_BEND_BASE_RPM 320.0f // S弯基速上限。
+#define S_BEND_FILTER_MS 10U // 超高速 S 弯缩短滤波时间常数，提升连续换向响应。
 #define S_BEND_STEER_FRACTION 0.35f // 仅在有 S 形边线证据时放宽相对差速上限。
-#define RING_BASE_RPM 130.0f // 环岛保持保守稳健，小幅微调进场基速。
-#define RING_ENTRY_RPM 90.0f // 入环保持保守，确保小半径右环稳稳拐进。
-#define RING_INNER_RPM 120.0f // 沿环及出环保持保守，防止出环甩偏。
-#define RING_HOLD_RPM 100.0f // 入环或沿环暂时缺线时的基速上限。
+#define RING_BASE_RPM 180.0f // 环岛进场及出环稳速期基速上限（原 145 × 1.24）。
+#define RING_ENTRY_RPM 110.0f // 入环保持适度保守（原 95 × 1.16），防止小半径右环推头。
+#define RING_INNER_RPM 220.0f // 环内沿弧巡航大幅提速（原 170 × 1.30）。
+#define RING_EXIT_RPM 150.0f // 识别到出口及出环阶段自动回落到 150 RPM 稳出。
+#define RING_HOLD_RPM 140.0f // 入环或沿环暂时缺线时的基速上限。
 #define RING_HOLD_MS 300U // 短时沿用上一次环岛目标的时限。
 #define RING_TIMEOUT_MS 30000U // 确认入口后整段环岛的通行时限。
 #define RING_STEER_FRACTION 0.70f // 单轮差速修正最多为实测平均转速的比例，兼顾入环力度与防过度内甩。
@@ -42,12 +43,12 @@
 #define RING_INNER_STEER_RPM_PER_PIXEL 0.6f // 环内沿弧行驶使用较柔和的比例增益，避免环末期压内环。
 #define RING_EXIT_STEER_RPM_PER_PIXEL 0.7f // 右环出环保持适中柔和的转向增益，稳定切回直道。
 #define RING_LEFT_EXIT_STEER_RPM_PER_PIXEL 0.65f // 左环配合 180 ms 出口延迟后，用柔和增益平稳切回直道，避免拐过头引发二次入环。
-#define RING_STEER_RISE_RPM 36.0f // 每个控制拍允许增加的转向修正（原 24 × 1.5）。
+#define RING_STEER_RISE_RPM 45.0f // 每个控制拍允许增加的转向修正（原 36 × 1.25）。
 #define RING_STEER_STEP_RESERVE_FRACTION 0.8f // 在单轮调速步长中为转向预留的比例。
 #define RING_MAX_ERROR_STEP 16 // 环岛目标偏差每帧的最大变化量。
 #define RING_APPROACH_MS 5000U // 最近一次进场证据超过此时限时重新确认。
-#define RING_APPROACH_CLEAR_RESET_MS 580U // 匹配 130 RPM 进场速度的清零时限。
-#define RING_STAGE2_VALID_MS 2100U // 匹配 130 RPM 进场速度的岛心闭合有效期。
+#define RING_APPROACH_CLEAR_RESET_MS 460U // 匹配 180 RPM 进场速度的清零时限。
+#define RING_STAGE2_VALID_MS 1700U // 匹配 180 RPM 进场速度的岛心闭合有效期。
 #define RING_APPROACH_NEAR_Y 100 // 入环前只看靠近车头的扫描行。
 #define RING_APPROACH_EDGE_MARGIN 7 // 贴近图像两端的边界可能是画面边缘或开口。
 #define RING_APPROACH_MIN_ROWS 4 // 至少四条近处实测行才更新进场中线。
@@ -61,14 +62,15 @@
 #define RING_ISLAND_CLOSE_MIN_ROWS 3 // 岛心闭合段至少三行近处双边。
 #define RING_ISLAND_CLOSE_MAX_OPEN 2 // 闭合段允许的环侧敞开行数上限。
 #define RING_ISLAND_CLOSE_FRAMES 1U // 闭合窗口可能只有一两帧，一帧即解锁第二缺口。
-#define RING_CONFIRM_FRAMES 2U // 岛心、入口、圆弧和出口共用的确认帧数。
+#define RING_AHEAD_CONFIRM_FRAMES 1U // 高速出弯进环岛时完整岛心窗口仅约 1 帧，一帧即进 APPROACH 降速并走两阶段门控。
+#define RING_CONFIRM_FRAMES 2U // 入口、圆弧和出口共用的确认帧数。
 #define RING_CLEAR_FRAMES 3U // 连续恢复的普通边线满足此帧数后交回循迹。
 #define RING_MIN_TURN_PULSES 350 // 实测完整绕环约千脉冲，达到此门槛后才允许接受出口。
 #define RING_ENTRY_INNER_MIN_PULSES 70 // 右环入环转够约 70 脉冲（实测 9355 ms 已入环居中）即允许切沿环，避免强转过头撞岛心。
 #define RING_LEFT_ENTRY_INNER_MIN_PULSES 90 // 左环半径较大，入环转够 90 脉冲再切沿环。
 #define RING_ENTRY_START_ERROR_PIXELS 40 // 右环进入 ENTRY 时的最小初始偏置，首帧直接满额起转。
 #define RING_LEFT_ENTRY_START_ERROR_PIXELS 40 // 左环入环起转同样直接满额起转。
-#define RING_ENTRY_FORCE_MS 180U // 匹配 90 RPM 入环速度的强转时限，给足右环转角避免推头拐不进。
+#define RING_ENTRY_FORCE_MS 175U // 匹配 110 RPM 入环速度的强转时限，确保大半径左环与小半径右环都稳稳转入。
 #define RING_ENTRY_HANDOVER_MS 220U // 强转结束后最多再等 220 ms 强制切入沿环。
 #define RING_ENTRY_HOLD_ERROR_PIXELS 15 // ENTRY 阶段缺线保持时逐步衰减到的温和同向偏置。
 #define RING_ENTRY_HOLD_DECAY_PIXELS 3 // ENTRY 缺线保持时每帧向温和偏置靠拢的像素数。
@@ -78,32 +80,32 @@
 #define RING_EXIT_GUIDE_MS 40U // 出口横带消失后给原方向留出短暂的转向时间。
 #define RING_EXIT_ERROR_PIXELS 26 // 右环出环采用温和偏置逐步切回直道，避免满额差速右转过头。
 #define RING_LEFT_EXIT_ERROR_PIXELS 24 // 左环配合 180 ms 出口延迟后，降低出环偏置（原 32 实测 st=-450 拐过头），柔和对正直道。
-#define RING_LEFT_EXIT_DELAY_MS 180U // 左环识别到出口后保持原沿环状态多往前走 180 ms 再拐出，避免提前切内蓝岛。
-#define RING_COOLDOWN_MS 1800U // 成功出环后冷却 1.8 秒，防止出环旁缺口触发二次入环。
-#define RING_EXIT_SLOW_MS 900U // 出环后前 900 ms 保持低速把车头拉正并稳稳越过同侧缺口，再放开直道提速。
-#define RING_EXIT_RAMP_MS 600U // 出环稳速结束后用 600 ms 从 130 RPM 平滑线性加速到直道基速，避免 50 ms 内突然猛冲一下。
+#define RING_LEFT_EXIT_DELAY_MS 125U // 匹配 220→150 RPM 出口节奏的延迟拐点，保持相同空间位置。
+#define RING_COOLDOWN_MS 1450U // 匹配 180→455 RPM 车速的出环冷却期。
+#define RING_EXIT_SLOW_MS 1050U // 实测 850~980 ms 仍处于左环同侧开口处，稳速保持 1050 ms 完全越口后再放开冲 455 RPM。
+#define RING_EXIT_RAMP_MS 450U // 越口后用 450 ms 平滑爬升到 455 RPM 直道基速。
 #define RIGHT_RING_LOG_OFFSET 4U // 保留现有右环日志编号。
 #define LEFT_RING_LOG_OFFSET 10U // 给统一判据后的左环分配新编号，避免重用旧编号。
 #define ROAD_CONFIRM_FRAMES 3U // 需要连续三张有效画面才能确认弯道或恢复直道。
 #define STEER_SPEED_FILTER_S 0.06f // 保留原车速平滑时间常数，仅用于缩放转向幅度。
-#define TRACK_ERROR_FILTER_MS 16U // 跨帧偏差低通滤波时间常数，进一步缩短以适应 245~320 RPM 高速过弯。
+#define TRACK_ERROR_FILTER_MS 12U // 跨帧偏差低通滤波时间常数，缩短以适应 370~455 RPM 高速过弯。
 #define STEER_DEADBAND_PIXELS 4 // 忽略图像中心附近 4 像素以内的偏差。
 #define STEER_RPM_PER_PIXEL 0.80f // 普通循迹像素增益，兼顾急弯能力与出弯后不正对赛道的稳定性。
-#define CURVE_ERROR_PIXELS 12 // 超出此偏差开始降速，有弯曲证据时可以额外增加差速。
+#define CURVE_ERROR_PIXELS 16 // 放宽降速起步偏差（原 12 → 16），小弯不再过早刹车。
 #define CURVE_STEER_RPM_PER_PIXEL 1.4f // 弯曲证据对应的额外加力增益，急弯需要更硬的转向。
-#define CURVE_SLOW_RPM_PER_PIXEL 4.0f // 偏差每增加一像素降低的基速，匹配 320 RPM 高基速。
+#define CURVE_SLOW_RPM_PER_PIXEL 3.6f // 匹配 455 RPM 基速的弯中降速斜率（原 2.8 × 1.30）。
 #define BEND_NOISE_PIXELS 4 // 忽略中线形状里较小的像素波动。
 #define BEND_BOOST_PIXELS_PER_PIXEL 2 // 弯曲证据每增加一像素允许的额外修正像素数。
-#define MAX_STEER_RISE_RPM 18.0f // 每个10毫秒控制拍的普通转向增量（原 12 × 1.5），加快高速弯道差速建立。
-#define MAX_STEER_RPM 300.0f // 单轮最大转向修正量，避免 245~320 RPM 差速被上限压平。
+#define MAX_STEER_RISE_RPM 28.0f // 每个10毫秒控制拍的普通转向增量（原 22 × 1.30）。
+#define MAX_STEER_RPM 430.0f // 单轮最大转向修正量（原 330 × 1.30），避免 370~455 RPM 差速削顶。
 #define STEER_REFERENCE_RPM 100.0f // 固定转向参考速度，保持不变以让差速随实测车速自动放大。
 #define MAX_STEER_SPEED_FRACTION 0.55f // 普通弯单轮修正上限，放宽后内轮可降到约25RPM，显著缩小转弯半径。
-#define CURVE_HOLD_MS 140U // 急弯大偏差短暂丢线时最多沿原方向续转的时间（随弯道提速缩短）。
+#define CURVE_HOLD_MS 110U // 急弯大偏差短暂丢线续转时间（随弯道 ×1.30 缩短）。
 #define CURVE_HOLD_MIN_ERROR 12 // 丢线前偏差达到此值时按急弯续转窗口保持。
-#define STRAIGHT_HOLD_MS 70U // 直道反光或板缝导致单帧丢线时的短暂防误停窗口（约 3~4 帧）。
-#define STARTUP_END_RPM 400.0f // 起步区分界，保持在新的 320 RPM 直道基速之上。
-#define STARTUP_SLEW_RPM_PER_S 5600.0f // 起步阶段目标转速变化率，加快直道提速。
-#define TARGET_SLEW_RPM_PER_S 3600.0f // 运行阶段目标转速变化率（原 2400 × 1.5），加快进弯减速与出弯加速。
+#define STRAIGHT_HOLD_MS 60U // 直道反光或板缝导致单帧丢线时的短暂防误停窗口（约 3 帧）。
+#define STARTUP_END_RPM 520.0f // 起步区分界，保持在新的 455 RPM 直道基速之上。
+#define STARTUP_SLEW_RPM_PER_S 8000.0f // 起步阶段目标转速变化率（原 6200 × 1.30）。
+#define TARGET_SLEW_RPM_PER_S 5500.0f // 运行阶段目标转速变化率（原 4200 × 1.30）。
 #define STEER_STEP_RESERVE_FRACTION 0.4f // 有纠偏需求时为差速变化预留最多四成的单轮步长。
 #define STRAIGHT_STEER_ACCEL_FRACTION 0.75f // 直道加速时差速变化最多占基速增量的四分之三。
 
@@ -317,18 +319,23 @@ static void plan_wheel_targets(float dt, float *left_target, float *right_target
     if ((observed_road_now == TRACK_ROAD_CROSS || observed_road_ahead == TRACK_ROAD_CROSS) && base_demand > CROSS_BASE_RPM) base_demand = CROSS_BASE_RPM; // 进入或通过十字时保持低速。
     if (observed_road_now == TRACK_ROAD_CROSS_HOLD && base_demand > CROSS_HOLD_BASE_RPM) base_demand = CROSS_HOLD_BASE_RPM; // 沿用旧方向时进一步降速。
     if (observed_road_now == TRACK_ROAD_S_BEND && base_demand > S_BEND_BASE_RPM) base_demand = S_BEND_BASE_RPM; // S 弯用短前瞻并提前降速。
-    if ((ring_driving() || observed_road_ahead == TRACK_ROAD_RIGHT_RING_AHEAD || observed_road_ahead == TRACK_ROAD_RING_AHEAD ||
-            control_since < ring_exit_slow_until) && // 从预告起至出环后短时回正窗口内限制基速。
-            base_demand > RING_BASE_RPM) base_demand = RING_BASE_RPM; // 避免刚出环未回正就猛提速冲出外沿。
+    if ((ring_phase == TRACK_RING_APPROACH || observed_road_ahead == TRACK_ROAD_RIGHT_RING_AHEAD || observed_road_ahead == TRACK_ROAD_RING_AHEAD) && // 进场预告阶段限制在 RING_BASE_RPM。
+            base_demand > RING_BASE_RPM) base_demand = RING_BASE_RPM;
+    if (control_since < ring_exit_slow_until && base_demand > RING_EXIT_RPM) base_demand = RING_EXIT_RPM; // 出环稳速期保持 150 RPM 平稳越过同侧缺口，避免加速过早被拽回环内。
     if (ring_exit_slow_until != 0U && control_since >= ring_exit_slow_until &&
-            control_since < ring_exit_slow_until + (uint64)ticks_per_ms * RING_EXIT_RAMP_MS) // 出环稳速期结束后线性爬升，消除 130→320 RPM 的突然前冲。
+            control_since < ring_exit_slow_until + (uint64)ticks_per_ms * RING_EXIT_RAMP_MS) // 出环稳速期结束后线性爬升，消除突然前冲。
     {
         const float ramp_frac = (float)(control_since - ring_exit_slow_until) / ((float)ticks_per_ms * (float)RING_EXIT_RAMP_MS);
-        const float ramp_limit = RING_BASE_RPM + ramp_frac * (BASE_RPM - RING_BASE_RPM);
+        const float ramp_limit = RING_EXIT_RPM + ramp_frac * (BASE_RPM - RING_EXIT_RPM);
         if (base_demand > ramp_limit) base_demand = ramp_limit;
     }
-    if (ring_phase == TRACK_RING_ENTRY && base_demand > RING_ENTRY_RPM) base_demand = RING_ENTRY_RPM; // 入环瞬间适度降速缩小转弯半径。
-    if ((ring_phase == TRACK_RING_INNER || ring_phase == TRACK_RING_EXIT) && base_demand > RING_INNER_RPM) base_demand = RING_INNER_RPM; // 出环一直保持沿环基速。
+    if (ring_phase == TRACK_RING_ENTRY && base_demand > RING_ENTRY_RPM) base_demand = RING_ENTRY_RPM; // 入环瞬间保持保守速度缩小转弯半径。
+    if (ring_phase == TRACK_RING_INNER) // 入环初段(<280脉冲)先稳在 150 RPM 转过入口宽区，完全进环后再放开 220 RPM 巡航。
+    {
+        const float inner_limit = ring_turn_pulses < 280 ? RING_EXIT_RPM : RING_INNER_RPM;
+        if (base_demand > inner_limit) base_demand = inner_limit;
+    }
+    if ((ring_phase == TRACK_RING_EXIT || ring_exit_delay_active) && base_demand > RING_EXIT_RPM) base_demand = RING_EXIT_RPM; // 识别到出口及出环过程自动回落到稳妥速度。
     if (ring_phase != TRACK_RING_EXIT && (observed_road_now == TRACK_ROAD_RING_HOLD || observed_road_now == TRACK_ROAD_RIGHT_RING_HOLD) && // 入环和沿环的丢线等待使用原限速。
             base_demand > RING_HOLD_RPM) base_demand = RING_HOLD_RPM; // 出环交接期间继续使用环内速度。
     if (observed_road_ahead == TRACK_ROAD_UNKNOWN && base_demand > CURVE_BASE_RPM) base_demand = CURVE_BASE_RPM; // 前方完全看不清时主动降到弯道基速，避免盲冲。
@@ -718,7 +725,7 @@ static int update_ring(track_result_t *result, uint64 frame_ticks, uint64 frame_
             if (cue == TRACK_RING_AHEAD || (cue == TRACK_RING_APPROACH && ring_frames != 0U)) // 仅累计同一个方向的观测。
             { // 两个有效观测后等待靠近的入口。
                 ring_arm_gap = 0U; // 本帧有效，允许后续一次闪断。
-                if (++ring_frames >= RING_CONFIRM_FRAMES) // 确认已接近环岛。
+                if (++ring_frames >= RING_AHEAD_CONFIRM_FRAMES) // 确认已接近环岛（高速下 1 帧即进进场降速与两阶段门控）。
                 { // 接下来先跟踪第一缺口与岛心闭合，再响应第二缺口（真入环口）。
                     ring_phase = TRACK_RING_APPROACH; // 普通中线继续控制进场。
                     ring_frames = 0U; // 清除岛心帧数。
@@ -888,7 +895,7 @@ static int update_ring(track_result_t *result, uint64 frame_ticks, uint64 frame_
     } // 完成沿环控制。
     else // 已经进入出环阶段，等待新通道与车头接上。
     { // 先维持出口引导，普通循迹需要连续的实测边线才能接管。
-        const int exit_visible = result->threshold >= 0 && (cue == TRACK_RING_EXIT || result->wide_rows >= 6); // 当前画面仍有出口白带时继续向出口转。
+        const int exit_visible = result->threshold >= 0 && (cue == TRACK_RING_EXIT || (!inner_normal && result->wide_rows >= 6)); // 专用出口横带消失且普通中线已恢复后，不再被 wide_rows 反复拉回出环死转。
         const int exit_recovered = inner_normal && (cue == TRACK_RING_CLEAR || cue == TRACK_RING_NONE); // 普通中线有效且专用出口标记消失后，允许开始恢复（忽略出环口偶发十字误报）。
         if (exit_visible || !exit_recovered) ring_frames = 0U; // 白带仍在或恢复证据消失时中断连续计数。
         else // 核对新出现的普通中线是否稳定。
@@ -918,7 +925,7 @@ static int update_ring(track_result_t *result, uint64 frame_ticks, uint64 frame_
     { // 入环初期（<180脉冲）防止直道单边估算把车反向拉回直道。
         const int aligned_normal = ring_side == TRACK_RING_LEFT ? -result->error : result->error;
         source = TRACK_PATH_NORMAL; // 记录当前实际使用的路径。
-        error = (ring_turn_pulses < 180 && aligned_normal < 6) ? (ring_side == TRACK_RING_LEFT ? -6 : 6) : result->error; // 入环前段至少保持朝向本环的小偏置。
+        error = (ring_turn_pulses < 280 && aligned_normal < 14) ? (ring_side == TRACK_RING_LEFT ? -14 : 14) : result->error; // 入环前段(<280脉冲)保持同向偏置，彻底越过入口宽区，防止大半径左环被直道反拉回直道。
     } // 完成普通目标接续。
     if (source == TRACK_PATH_NONE) // 本帧没有通过检查的路径。
     { // 沿用上一帧后及时回到控车轮询。
