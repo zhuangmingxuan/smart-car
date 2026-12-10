@@ -14,39 +14,39 @@
 #define RUN_LIMIT_MS 8000U // 沿用台架每次长按最多运行 8 秒。
 #define NO_PULSE_MS 400U // 施加驱动后持续无编码器脉冲的停机时限。
 #define NO_PULSE_DUTY 2000.0f // 台架以 20% 占空比作为无脉冲检查门槛。
-#define MAX_DUTY 5500U // 满量程为 10000，限制在用户要求的 55%。
+#define MAX_DUTY 7500U // 满量程为 10000；提速 50% 后放宽到 75%，为 270 RPM 直道及外轮差速留出余量。
 #define PULSES_PER_REV_LEFT 260.0f // 沿用原左轮台架的单相换算值。
 #define PULSES_PER_REV_RIGHT 260.0f // 沿用原右轮台架的单相换算值。
-#define BASE_RPM 180.0f // 直道两轮共用基速，保持较高但不再同比例翻倍。
-#define MIN_BASE_RPM 85.0f // 急弯大偏差时的基速下限，必须低于弯道基速才能真正降下来。
-#define CURVE_BASE_RPM 110.0f // 普通弯道基速上限；车速翻倍后向心加速度按平方增长，弯道不能同步翻倍。
-#define CROSS_BASE_RPM 160.0f // 十字路段基速上限。
+#define BASE_RPM 270.0f // 直道两轮共用基速（原 180 × 1.5）。
+#define MIN_BASE_RPM 125.0f // 急弯大偏差时的基速下限（原 85 × 1.5）。
+#define CURVE_BASE_RPM 165.0f // 普通弯道基速上限（原 110 × 1.5）。
+#define CROSS_BASE_RPM 200.0f // 十字路段基速上限（适度提速，避免 240 RPM 斜入十字丢出口）。
 #define CROSS_CONFIRM_FRAMES 2U // 连续两张入口画面才允许进入白带后继续行驶。
 #define CROSS_TIMEOUT_MS 10000U // 从入口确认起最多允许低速通行10秒。
 #define CROSS_MAX_ERROR_STEP 24 // 出口中线比上一帧跳动过大时拒绝补线。
 #define CROSS_CLEAR_MAX_WIDE_ROWS 5 // 恢复普通循迹前，宽区须小于识别十字白带的最短行数。
-#define CROSS_HOLD_MS 400U // 已确认十字短暂看不清出口时最多沿原方向续行的时限，给十字尾端过渡留余量。
-#define CROSS_HOLD_BASE_RPM 120.0f // 等待十字出口时的基速上限。
-#define S_BEND_BASE_RPM 110.0f // S弯基速上限，与普通弯一致并给连续换向留余量。
-#define S_BEND_FILTER_MS 20U // S 弯目标随短前瞻更新，减少上一弯残留的转向。
+#define CROSS_HOLD_MS 340U // 已确认十字短暂看不清出口时的续行时限。
+#define CROSS_HOLD_BASE_RPM 150.0f // 等待十字出口时的基速上限。
+#define S_BEND_BASE_RPM 165.0f // S弯基速上限（原 110 × 1.5）。
+#define S_BEND_FILTER_MS 16U // S 弯短前瞻滤波时间常数，随车速提升略微缩短以减相位滞后。
 #define S_BEND_STEER_FRACTION 0.35f // 仅在有 S 形边线证据时放宽相对差速上限。
-#define RING_BASE_RPM 100.0f // 接近环岛的基速上限。
-#define RING_ENTRY_RPM 72.0f // 切入环岛瞬间的基速上限，降速缩小转弯半径确保稳稳拐进环内。
-#define RING_INNER_RPM 92.0f // 沿环及出环共用的基速上限。
-#define RING_HOLD_RPM 80.0f // 入环或沿环暂时缺线时的基速上限。
-#define RING_HOLD_MS 360U // 短时沿用上一次环岛目标的时限，给出口宽区收尾留出余量。
+#define RING_BASE_RPM 120.0f // 接近环岛的基速上限（小半径环岛向心力按速度平方增长，取约 1.2 倍确保稳进稳出）。
+#define RING_ENTRY_RPM 84.0f // 切入环岛瞬间的基速上限（原 72 → 84，避免 108 RPM 推头拐不进右环）。
+#define RING_INNER_RPM 112.0f // 沿环及出环共用的基速上限（原 92 → 112，避免 138 RPM 出环甩偏二次进岛）。
+#define RING_HOLD_RPM 96.0f // 入环或沿环暂时缺线时的基速上限。
+#define RING_HOLD_MS 320U // 短时沿用上一次环岛目标的时限，给出口宽区收尾留足余量。
 #define RING_TIMEOUT_MS 30000U // 确认入口后整段环岛的通行时限。
 #define RING_STEER_FRACTION 0.70f // 单轮差速修正最多为实测平均转速的比例，兼顾入环力度与防过度内甩。
-#define RING_STEER_REFERENCE_RPM 60.0f // 随实测车速缩放转向时使用的参考速度。
+#define RING_STEER_REFERENCE_RPM 60.0f // 随实测车速缩放转向时使用的参考速度（保持不变，让差速随车速自动 ×1.5）。
 #define RING_STEER_RPM_PER_PIXEL 1.2f // 环岛出入口偏差每像素对应的修正量。
 #define RING_INNER_STEER_RPM_PER_PIXEL 0.6f // 环内沿弧行驶使用较柔和的比例增益，避免环末期压内环。
 #define RING_EXIT_STEER_RPM_PER_PIXEL 0.7f // 出环保持适中柔和的转向增益，稳定切回直道。
-#define RING_STEER_RISE_RPM 24.0f // 每个控制拍允许增加的转向修正，加快入环差速建立。
+#define RING_STEER_RISE_RPM 36.0f // 每个控制拍允许增加的转向修正（原 24 × 1.5）。
 #define RING_STEER_STEP_RESERVE_FRACTION 0.8f // 在单轮调速步长中为转向预留的比例。
 #define RING_MAX_ERROR_STEP 16 // 环岛目标偏差每帧的最大变化量。
 #define RING_APPROACH_MS 5000U // 最近一次进场证据超过此时限时重新确认。
-#define RING_APPROACH_CLEAR_RESET_MS 700U // 连续无特征(NONE)或未过第一缺口时连续普通直道(CLEAR)超过此时限即清零，滤除环前弯道误触发且不误清真岛心闭合段。
-#define RING_STAGE2_VALID_MS 2500U // 岛心闭合后走完岛心段到真入口实测超过 1200 ms，放宽到 2500 ms 防止在真入口前一步误清零。
+#define RING_APPROACH_CLEAR_RESET_MS 600U // 匹配 120 RPM 进场速度的清零时限。
+#define RING_STAGE2_VALID_MS 2200U // 匹配 120 RPM 进场速度的岛心闭合有效期。
 #define RING_APPROACH_NEAR_Y 100 // 入环前只看靠近车头的扫描行。
 #define RING_APPROACH_EDGE_MARGIN 7 // 贴近图像两端的边界可能是画面边缘或开口。
 #define RING_APPROACH_MIN_ROWS 4 // 至少四条近处实测行才更新进场中线。
@@ -67,8 +67,8 @@
 #define RING_LEFT_ENTRY_INNER_MIN_PULSES 90 // 左环半径较大，入环转够 90 脉冲再切沿环。
 #define RING_ENTRY_START_ERROR_PIXELS 40 // 右环进入 ENTRY 时的最小初始偏置，首帧直接满额起转。
 #define RING_LEFT_ENTRY_START_ERROR_PIXELS 40 // 左环入环起转同样直接满额起转。
-#define RING_ENTRY_FORCE_MS 200U // 确认入环后强制保持入环转向 200 ms（实测 180~200 ms 已看到 CLEAR 入环道），避免过久转过头。
-#define RING_ENTRY_HANDOVER_MS 250U // 强转结束后最多再等 250 ms，转角已够仍未交接时强制切入沿环，避免挂在 HOLD 上直到 RING LOST。
+#define RING_ENTRY_FORCE_MS 185U // 匹配 84 RPM 入环速度的强转时限，给足右环转角避免推头拐不进。
+#define RING_ENTRY_HANDOVER_MS 220U // 强转结束后最多再等 220 ms 强制切入沿环。
 #define RING_ENTRY_HOLD_ERROR_PIXELS 15 // ENTRY 阶段缺线保持时逐步衰减到的温和同向偏置。
 #define RING_ENTRY_HOLD_DECAY_PIXELS 3 // ENTRY 缺线保持时每帧向温和偏置靠拢的像素数。
 #define RING_ENTRY_FORCE_ERROR_PIXELS 54 // 强制入环期间使用的满额转向目标。
@@ -76,29 +76,29 @@
 #define RING_EXIT_WAIT_MS 4000U // 已看到出口但转向未达门槛时，继续沿环的最长时间。
 #define RING_EXIT_GUIDE_MS 40U // 出口横带消失后给原方向留出短暂的转向时间。
 #define RING_EXIT_ERROR_PIXELS 26 // 出环采用温和偏置逐步切回直道，避免满额差速右转过头。
-#define RING_COOLDOWN_MS 2000U // 成功出环后冷却两秒，防止出环旁缺口触发二次入环。
+#define RING_COOLDOWN_MS 1800U // 成功出环后冷却 1.8 秒，防止出环旁缺口触发二次入环。
 #define RIGHT_RING_LOG_OFFSET 4U // 保留现有右环日志编号。
 #define LEFT_RING_LOG_OFFSET 10U // 给统一判据后的左环分配新编号，避免重用旧编号。
 #define ROAD_CONFIRM_FRAMES 3U // 需要连续三张有效画面才能确认弯道或恢复直道。
 #define STEER_SPEED_FILTER_S 0.06f // 保留原车速平滑时间常数，仅用于缩放转向幅度。
-#define TRACK_ERROR_FILTER_MS 28U // 跨帧偏差低通滤波时间常数，缩短以减小高速时的相位滞后。
+#define TRACK_ERROR_FILTER_MS 20U // 跨帧偏差低通滤波时间常数，随车速 ×1.5 缩短以减小入弯相位滞后。
 #define STEER_DEADBAND_PIXELS 4 // 忽略图像中心附近 4 像素以内的偏差。
 #define STEER_RPM_PER_PIXEL 0.80f // 普通循迹像素增益，兼顾急弯能力与出弯后不正对赛道的稳定性。
 #define CURVE_ERROR_PIXELS 12 // 超出此偏差开始降速，有弯曲证据时可以额外增加差速。
 #define CURVE_STEER_RPM_PER_PIXEL 1.4f // 弯曲证据对应的额外加力增益，急弯需要更硬的转向。
-#define CURVE_SLOW_RPM_PER_PIXEL 2.0f // 偏差每增加一像素降低的基速，随基速同比翻倍。
+#define CURVE_SLOW_RPM_PER_PIXEL 3.0f // 偏差每增加一像素降低的基速（原 2.0 × 1.5）。
 #define BEND_NOISE_PIXELS 4 // 忽略中线形状里较小的像素波动。
 #define BEND_BOOST_PIXELS_PER_PIXEL 2 // 弯曲证据每增加一像素允许的额外修正像素数。
-#define MAX_STEER_RISE_RPM 8.0f // 每个10毫秒控制拍的普通转向增量，随基速同比翻倍。
-#define MAX_STEER_RPM 160.0f // 单轮最大转向修正量，随基速同比翻倍，否则高速时差速会被此上限压平。
-#define STEER_REFERENCE_RPM 100.0f // 固定转向参考速度，不能随基速翻倍，否则会抵消转向同比放大。
+#define MAX_STEER_RISE_RPM 12.0f // 每个10毫秒控制拍的普通转向增量（原 8.0 × 1.5）。
+#define MAX_STEER_RPM 240.0f // 单轮最大转向修正量（原 160 × 1.5），避免高速差速被上限压平。
+#define STEER_REFERENCE_RPM 100.0f // 固定转向参考速度，保持不变以让差速随实测车速自动 ×1.5。
 #define MAX_STEER_SPEED_FRACTION 0.55f // 普通弯单轮修正上限，放宽后内轮可降到约25RPM，显著缩小转弯半径。
-#define CURVE_HOLD_MS 240U // 急弯大偏差短暂丢线时最多沿原方向续转的时间。
+#define CURVE_HOLD_MS 180U // 急弯大偏差短暂丢线时最多沿原方向续转的时间（随车速 ×1.5 缩短）。
 #define CURVE_HOLD_MIN_ERROR 12 // 丢线前偏差达到此值时按急弯续转窗口保持。
-#define STRAIGHT_HOLD_MS 100U // 直道反光或板缝导致单帧丢线时的短暂防误停窗口。
-#define STARTUP_END_RPM 280.0f // 起步区分界，保持在新的直道基速之上。
-#define STARTUP_SLEW_RPM_PER_S 2800.0f // 起步阶段目标转速变化率，同比翻倍后爬升时间不变。
-#define TARGET_SLEW_RPM_PER_S 1600.0f // 运行阶段目标转速变化率，同比翻倍后调节手感不变。
+#define STRAIGHT_HOLD_MS 80U // 直道反光或板缝导致单帧丢线时的短暂防误停窗口（约 4 帧）。
+#define STARTUP_END_RPM 360.0f // 起步区分界，保持在新的 270 RPM 直道基速之上。
+#define STARTUP_SLEW_RPM_PER_S 4200.0f // 起步阶段目标转速变化率（原 2800 × 1.5），爬升时间不变。
+#define TARGET_SLEW_RPM_PER_S 2400.0f // 运行阶段目标转速变化率（原 1600 × 1.5），加减速手感不变。
 #define STEER_STEP_RESERVE_FRACTION 0.4f // 有纠偏需求时为差速变化预留最多四成的单轮步长。
 #define STRAIGHT_STEER_ACCEL_FRACTION 0.75f // 直道加速时差速变化最多占基速增量的四分之三。
 
@@ -940,9 +940,9 @@ void track_drive_accept_frame(track_result_t *result, // 在交给差速控制�
     else reset_cross(); // 冷却期内清掉十字候选，避免出口宽区把车重新拽向右侧。
     if (result->threshold >= 0 && !cross_active && ring_side == TRACK_RING_NO_SIDE &&
             frame_ticks < ring_cooldown_until &&
-            (result->road_now == TRACK_ROAD_WIDE || result->cross == TRACK_CROSS_BLOCKED)) // 出环冷却期内在宽区或全宽白带处防拉偏，普通弯不受影响。
+            (result->road_now == TRACK_ROAD_WIDE || result->cross == TRACK_CROSS_BLOCKED)) // 出环冷却期内在宽区或全宽白带处强制直行，不被缺口拉偏也不锁死回正大偏差。
     {
-        result->error = track_drive_filtered_error(); // 沿用进入宽区前的直行偏差，不被缺口拽向右边。
+        result->error = 0; // 宽区直行通过，避免把入宽区瞬间的 -30/+30 回正偏差锁死成自反馈死循环把车拽偏。
         result->steering_bend = 0; // 禁止叠加弯道加力。
         result->target_valid = 1; // 全宽白带导致普通扫线行数不足时保持续行，避免误报 NO TRACK。
     }
