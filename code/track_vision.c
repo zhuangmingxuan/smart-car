@@ -8,7 +8,7 @@
 #define MAX_WIDE_GAP 18 // 已看到入口时允许跨过更宽的横向连通区。
 #define ROAD_SPLIT_Y 88 // 以该图像行为界分别统计近处和前方的宽区。
 #define ROAD_WIDE_MIN_ROWS 5 // 连续五条扫描行视为宽区候选，斜入十字时横带行数会偏少。
-#define ROAD_BEND_MIN_PIXELS 4 // 三点弯曲量达到四像素时提出弯道候选。
+#define ROAD_BEND_MIN_PIXELS 7 // 三点弯曲量达到七像素才判为弯道，避免直道轻微晃动误判急弯突然降速。
 #define CROSS_SIDE_MARGIN 6 // 允许横向白带两端各有少量暗像素。
 #define CROSS_ANCHOR_ROWS 3 // 入口和出口各要求连续三条有边界的扫描行。
 #define CROSS_ANCHOR_SEARCH 20 // 从白带边沿向外查找最多二十个图像行。
@@ -25,6 +25,8 @@
 #define S_BEND_LOOK_FAR_Y 70 // 更远的反向弯只用于确认 S 形。
 #define S_BEND_NEAR_TRAVEL 14 // 第一段至少十四像素的同向横移，避免路口折角误判 S 弯。
 #define S_BEND_RETURN_TRAVEL 10 // 远端至少回转十像素才判为 S 形。
+#define ZEBRA_MIN_BARS 3 // 单行内至少出现三条暗色斑马杠才判定为起终点斑马线。
+#define ZEBRA_MIN_ROWS 2 // 一帧中至少两条扫描行命中斑马线即按直道全速冲过。
 
 static int clamp(int value, int low, int high) // 限制区间
 {
@@ -155,6 +157,64 @@ static int find_row(const unsigned char *pixels,
         row->edges = edges; // 交给上层区分实测双边与单边估计。
     }
     if (wide) return 2;
+    return best_cost < 10000 ? 1 : 0;
+}
+
+static int find_zebra_row(const unsigned char *pixels,
+        int threshold, int expected, int width, int calibrated, track_row_t *row) // 识别起终点斑马线并还原外侧真实赛道边界，避免被中间黑条拆碎。
+{
+    const int right_edge = TRACK_WIDTH - 2; // 与 find_row 一致，避开实拍右端暗列。
+    const int max_bar_gap = clamp(width / 5, 6, 18); // 单根黑条宽度上限，跨过黑条连接整条白道。
+    const int hop = calibrated ? clamp(width / 2, 20, 50) : 72; // 斑马线中线允许的预测偏离。
+    int x = 0; // 从左向右扫描。
+    int best_cost = 10000; // 最优外框匹配代价。
+    while (x <= right_edge)
+    {
+        int left, right, bars = 0, run, span, center, edges, cost;
+        while (x <= right_edge && pixels[x] <= threshold) x++;
+        if (x > right_edge) break;
+        left = x;
+        while (x <= right_edge && pixels[x] > threshold) x++;
+        right = x - 1;
+        if (right - left + 1 < 2) continue; // 忽略单像素噪点。
+        while (x <= right_edge)
+        {
+            int gap_start = x;
+            int dark_len, next_start;
+            while (x <= right_edge && pixels[x] <= threshold) x++;
+            dark_len = x - gap_start;
+            if (dark_len < 2 || dark_len > max_bar_gap || x > right_edge)
+            {
+                x = gap_start + 1;
+                break;
+            }
+            next_start = x;
+            while (x <= right_edge && pixels[x] > threshold) x++;
+            run = x - next_start;
+            if (run < 1) break; // 黑条之后必须是有效白道间隔。
+            right = x - 1;
+            ++bars;
+        }
+        if (bars < ZEBRA_MIN_BARS) continue; // 黑条数量不足则交回普通循迹处理。
+        span = right - left + 1;
+        if (span < 28 || span > TRACK_WIDTH - 4) continue;
+        if (calibrated && distance(span, width) > clamp(width / 2, 24, 56)) continue;
+        edges = (left == 0 || right >= right_edge) ? 1 : 2;
+        if (edges == 2) center = (left + right) / 2;
+        else
+        {
+            center = left == 0 ? right - (width - 1) / 2 : left + (width - 1) / 2;
+            center = clamp(center, left, right);
+        }
+        if (distance(center, expected) > hop) continue;
+        cost = 3 * distance(center, expected) + distance(span, width) / 2 + (2 - edges) * 10;
+        if (cost >= best_cost) continue;
+        best_cost = cost;
+        row->center = center;
+        row->left = left == 0 ? TRACK_NO_EDGE : left;
+        row->right = right >= right_edge ? TRACK_NO_EDGE : right;
+        row->edges = edges;
+    }
     return best_cost < 10000 ? 1 : 0;
 }
 static int s_bend_profile(const track_result_t *result, int side, int *error, int *bend) // 在双边中线或同一侧实测边线上寻找连续反弯。
@@ -475,6 +535,7 @@ void track_vision_process_guided(const unsigned char *image, track_result_t *res
     int near_sum = 0, near_weight = 0, near_reliable = 0; // 前瞻区出画时用车头近处实测行兜底。
     int y; // 按行从近到远遍历画面。
     int near_rows = 0; // 统计车头附近连续有边可见的扫描行。
+    int zebra_rows = 0; // 统计命中起终点斑马线的扫描行数。
     result->row_count = 0; // 清空上次的扫描结果。
     result->target_valid = 0; // 检出足够证据前不输出可用误差。
     result->error = 0; // 无有效目标时误差字段为零。
@@ -503,9 +564,17 @@ void track_vision_process_guided(const unsigned char *image, track_result_t *res
                 clamp(width + ((width_y - y) / ROW_STEP) * width_delta,
                 14, TRACK_WIDTH); // 未见双边时按实测透视公式估计，见双边后沿用实测变化。
         row.y = y; // 记录行坐标供 IPS 或电脑画点。
-        match = find_row(image + y * TRACK_WIDTH,
-                result->threshold,
-                predicted, predicted_width, width_y >= 0, MIN_RUN, TRACK_WIDTH, &row); // 普通逐行扫描沿用原来的宽度范围。
+        if (find_zebra_row(image + y * TRACK_WIDTH, result->threshold, predicted, predicted_width, width_y >= 0, &row))
+        {
+            match = 1;
+            ++zebra_rows;
+        }
+        else
+        {
+            match = find_row(image + y * TRACK_WIDTH,
+                    result->threshold,
+                    predicted, predicted_width, width_y >= 0, MIN_RUN, TRACK_WIDTH, &row); // 普通逐行扫描沿用原来的宽度范围。
+        }
         if (match == 1) // 本行找到至少一侧可见边界。
         { // 开始用实测边界更新预测。
             int step = last_measured_y < 0 ? 0 :
@@ -580,6 +649,14 @@ void track_vision_process_guided(const unsigned char *image, track_result_t *res
         result->error = (sum + near_sum + (weight + near_weight) / 2) / (weight + near_weight) - TRACK_WIDTH / 2; // 合并近远样本输出偏差。
         result->target_valid = 1; // 标记本帧仍可循迹。
     } // 完成近处兜底输出。
+    if (zebra_rows >= ZEBRA_MIN_ROWS) // 识别到起终点斑马线时直接当作直线全速冲过，禁止弯道/十字/环岛误判减速。
+    {
+        result->road_now = TRACK_ROAD_STRAIGHT;
+        result->road_ahead = TRACK_ROAD_STRAIGHT;
+        result->wide_rows = 0;
+        result->steering_bend = 0;
+        return;
+    }
     result->road_now = classify_road(result, 112, 104, 16, near_wide); // 先判断靠近车头的可见路段。
     result->road_ahead = classify_road(result, 88, 80, 12, ahead_wide); // 再估计前方的可见路段。
     detect_cross(image, result, cross_hint_x); // 直接检查横向白带并寻找收窄后的出口。
