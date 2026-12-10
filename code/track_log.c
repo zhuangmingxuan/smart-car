@@ -2,7 +2,7 @@
 #include "zf_driver_uart.h" // 声明 UART_0 和 uart_write_string，供日志导出使用。
 #include "zf_common_debug.h" // 复用逐飞调试串口的收发接口。
 
-#define LOG_CAPACITY 500U // 10 毫秒一拍时保留最近约 5 秒。
+#define LOG_CAPACITY 1000U // 10 毫秒一拍时保留最近约 10 秒（实测 Car.map 中 dsram1 剩余 33.7 KB，增加 500 条占 28 KB 留足余量）。
 #define LOG_TEXT_CAPACITY 384U // 一行日志文本和结束符的缓冲长度。
 #define LOG_UART_FIFO_SIZE 16U // ASCLIN 调试串口硬件发送 FIFO 的字节数。
 
